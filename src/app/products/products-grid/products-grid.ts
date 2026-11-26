@@ -7,6 +7,8 @@ import { MatInputModule } from '@angular/material/input';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { CartService } from '../../cart/cart-service';
+import { debounceTime } from 'rxjs';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 
 @Component({
   selector: 'app-products-grid',
@@ -16,6 +18,11 @@ import { CartService } from '../../cart/cart-service';
 })
 export class ProductsGrid {
   protected readonly searchTerm = signal('');
+
+  private readonly searchTerm$ = toObservable(this.searchTerm).pipe(debounceTime(300));
+
+  private readonly debouncedSearchTerm = toSignal(this.searchTerm$, { initialValue: '' });
+
   private readonly productService = inject(ProductService);
   protected readonly products = this.productService.products;
 
@@ -25,7 +32,7 @@ export class ProductsGrid {
   private readonly cartService = inject(CartService);
 
   protected readonly filteredProducts = computed(() => {
-    const term = this.searchTerm().toLocaleLowerCase().trim();
+    const term = this.debouncedSearchTerm().toLocaleLowerCase().trim();
     if (!term) return this.products();
 
     return this.products().filter(
@@ -38,12 +45,4 @@ export class ProductsGrid {
   protected onAddToCart(product: Product) {
     this.cartService.addToCart(product);
   }
-
-  // protected clearSearch() {
-  //   this.searchTerm.set('');
-  // }
-
-  // protected trimSearch() {
-  //   this.searchTerm.update((value) => value.trim());
-  // }
 }
