@@ -1,5 +1,5 @@
 import { Product } from './../products/product';
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, effect, Injectable, signal } from '@angular/core';
 import { CartItem } from './cart-item';
 
 @Injectable({
@@ -7,6 +7,27 @@ import { CartItem } from './cart-item';
 })
 export class CartService {
   private readonly cartItems = signal<CartItem[]>([]);
+
+  constructor() {
+    try {
+      const savedCart = localStorage.getItem('cart');
+
+      if (savedCart !== null) {
+        this.cartItems.set(JSON.parse(savedCart));
+      }
+    } catch (error) {
+      console.error('Error loading cart from localStorage', error);
+    }
+
+    effect(() => {
+      const items = this.cartItems();
+      try {
+        localStorage.setItem('cart', JSON.stringify(items));
+      } catch (error) {
+        console.warn('Failed to save cart', error);
+      }
+    });
+  }
 
   readonly items = this.cartItems.asReadonly();
 
