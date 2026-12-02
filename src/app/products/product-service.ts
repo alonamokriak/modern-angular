@@ -17,28 +17,29 @@ export class ProductService {
     this.loadProducts();
   }
 
+  private toProduct(item: ApiProduct): Product {
+    return {
+      id: item.id,
+      name: item.title,
+      description: item.description,
+      price: item.price,
+      originalPrice:
+        item.discountPercentage > 5
+          ? Math.round((item.price / (1 - item.discountPercentage / 100)) * 100) / 100
+          : undefined,
+    };
+  }
+
   getProductById(id: number): Observable<Product> {
-    return this.http.get<ApiProduct>(`https://dummyjson.com/products/${id}`).pipe(
-      map((item) => ({
-        id: item.id,
-        name: item.title,
-        description: item.description,
-        price: item.price,
-        originalPrice: Math.round((item.price / (1 - item.discountPercentage / 100)) * 100) / 100,
-      })),
-    );
+    return this.http
+      .get<ApiProduct>(`https://dummyjson.com/products/${id}`)
+      .pipe(map((item) => this.toProduct(item)));
   }
 
   private loadProducts(): void {
     this.http.get<ProductsResponse>(this.apiUrl).subscribe({
       next: (response) => {
-        const products: Product[] = response.products.map((item) => ({
-          id: item.id,
-          name: item.title,
-          description: item.description,
-          price: item.price,
-          originalPrice: Math.round((item.price / (1 - item.discountPercentage / 100)) * 100) / 100,
-        }));
+        const products: Product[] = response.products.map((item) => this.toProduct(item));
         this.productList.set(products);
         this.loadingState.set(false);
       },
