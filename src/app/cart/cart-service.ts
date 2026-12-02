@@ -58,20 +58,20 @@ export class CartService {
     });
   }
 
-  increase(productId: number) {
-    this.cartItems.update((items) => {
-      return items.map((item) =>
-        item.product.id === productId ? { ...item, quantity: item.quantity + 1 } : item,
-      );
-    });
-  }
-  decrease(productId: number) {
+  private changeQuantity(productId: number, delta: number) {
     this.cartItems.update((items) => {
       return items
         .map((item) =>
-          item.product.id === productId ? { ...item, quantity: item.quantity - 1 } : item,
+          item.product.id === productId ? { ...item, quantity: item.quantity + delta } : item,
         )
         .filter((item) => item.quantity > 0);
     });
+  }
+
+  increase(productId: number) {
+    this.changeQuantity(productId, 1);
+  }
+  decrease(productId: number) {
+    this.changeQuantity(productId, -1);
   }
 }
